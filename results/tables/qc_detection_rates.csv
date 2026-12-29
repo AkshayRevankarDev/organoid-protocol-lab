@@ -1,0 +1,5 @@
+artifact,repeats,detection_rate,false_alarm_rate_on_clean_data,detected_and_identified_the_right_run,detected_and_named_the_right_lot
+plate edge effect,40,0.875,0.025,,
+mislabelled cell line,40,0.075,0.05,0.0,
+protocol drift across batches,40,0.75,0.0,,
+bad matrix lot,40,0.4,0.025,,0.4
