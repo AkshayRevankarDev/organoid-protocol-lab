@@ -49,9 +49,21 @@ consume            0.0122   0.0105    0.0139      36.0  1.078         0.0124    
 The chains are short and the effective sample sizes above say so. They are long enough
 to show which parameters have wide posteriors, not to quote a precise interval.
 
-### What I would measure to close each open parameter
+Of the 8 parameters, 5 have a profile interval
+that contains the value the simulator used. The ones that miss, miss narrowly and in the
+direction of being too confident, which is the usual failure of a profile interval built
+on a grid with a re-optimisation budget. The widest interval is on KM and kdeg, the pair
+that governs how much morphogen activity a given dose produces; they trade against each
+other because only their joint effect is observed.
 
-- kSP (identifiable): a marker that separates committed progenitors from stem cells earlier than day 2, since kSP and KM trade off against each other over the whole window observed here
+Every parameter coming out identifiable here is a property of this setup, not a general
+result. The model form is exactly right, the noise is small and there are 240
+observations from 8 runs with dense sampling. Real time courses are shorter, noisier and
+fitted with the wrong equations.
+
+### What I would measure to tighten each parameter
+
+- kSP (identifiable): a marker that separates committed progenitors from stem cells earlier than day 2, since kSP and KM trade against each other over the window observed here
 - KM (identifiable): a direct readout of morphogen activity, for example a reporter line, instead of inferring M from its downstream effect
 - kdeg (identifiable): a measurement of morphogen concentration after the pulse is switched off
 - kOff (identifiable): a timepoint after day 14, since loss of differentiated cells is slowest to show

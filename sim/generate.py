@@ -5,6 +5,8 @@ is what analysis/ is later graded against.
 """
 from __future__ import annotations
 
+import hashlib
+
 import numpy as np
 import pandas as pd
 
@@ -208,7 +210,10 @@ def _pseudo_scrna(df: pd.DataFrame, gen: np.random.Generator, n_runs: int = 8) -
         comp = np.clip(comp, 1e-6, None)
         logit = np.log(comp / comp.sum())
         # Technical batch effect: a shift on the composition logits, by batch.
-        shift = gen.normal(0.0, 0.25, 4) * (hash(row["batch"]) % 7 - 3) / 3.0
+        # Python's hash() of a string is salted per process, so a stable digest is
+        # used instead: otherwise this file changes between runs.
+        batch_code = int(hashlib.md5(str(row["batch"]).encode()).hexdigest()[:8], 16)
+        shift = gen.normal(0.0, 0.25, 4) * (batch_code % 7 - 3) / 3.0
         prob = np.exp(logit + shift)
         prob = prob / prob.sum()
         n_cells = int(gen.integers(1500, 2600))

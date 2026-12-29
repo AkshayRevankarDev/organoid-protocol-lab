@@ -8,6 +8,8 @@ a reaction network, and saying which part was left out, is the honest version.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 from scipy.integrate import solve_ivp
 
@@ -46,15 +48,17 @@ def scipy_reference(params: dict, m0: float, t_end: float, n: int):
     return sol.t, sol.y
 
 
-def compare(params: dict, m0: float = 3.0, t_end: float = 14.0, n: int = 141) -> dict:
+def compare(params: dict, m0: float = 3.0, t_end: float = 14.0, n: int = 141,
+            out_dir=None) -> dict:
     import tellurium as te
 
     text = antimony_text(params, m0)
     r = te.loada(text)
     result = r.simulate(0, t_end, n, selections=["time", "S", "P", "D", "M"])
     sbml = r.getCurrentSBML()
-    (DATA / "organoid_commitment.xml").write_text(sbml)
-    (DATA / "organoid_commitment.ant").write_text(text)
+    out_dir = DATA if out_dir is None else Path(out_dir)
+    (out_dir / "organoid_commitment.xml").write_text(sbml)
+    (out_dir / "organoid_commitment.ant").write_text(text)
 
     t_ref, y_ref = scipy_reference(params, m0, t_end, n)
     te_y = np.asarray(result)[:, 1:].T  # S, P, D, M
@@ -65,7 +69,7 @@ def compare(params: dict, m0: float = 3.0, t_end: float = 14.0, n: int = 141) ->
         "species": ["S", "P", "D", "M"],
         "n_timepoints": int(n),
         "sbml_bytes": len(sbml),
-        "sbml_path": "data/organoid_commitment.xml",
+        "sbml_path": str(out_dir / "organoid_commitment.xml"),
         "left_out_of_the_sbml": [
             "the timed morphogen input (switched on and off by protocol settings)",
             "the nutrient balance with continuous feeding",

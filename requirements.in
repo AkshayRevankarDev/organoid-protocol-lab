@@ -4,8 +4,10 @@ scipy
 scikit-learn
 statsmodels
 pymc
+arviz
 pyDOE3
 botorch
 tellurium
+six
 matplotlib
 pytest

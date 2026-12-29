@@ -137,9 +137,9 @@ Composition against pass rate, centered log ratio:
 ```
          component  spearman  p_value
           clr_stem     0.167   0.6932
-    clr_progenitor     0.048   0.9108
-clr_differentiated     0.143   0.7358
-      clr_stressed    -0.524   0.1827
+    clr_progenitor    -0.262   0.5309
+clr_differentiated    -0.048   0.9108
+      clr_stressed    -0.024   0.9554
 ```
 
 ## 5. The only prospective number here
