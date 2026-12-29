@@ -1,0 +1,16 @@
+variable,r2_line,r2_batch,r2_matrix_lot,r2_operator
+media_change_interval_h,0.011,0.383,0.052,0.036
+glucose_mm,0.001,0.347,0.072,0.072
+wnt_on_day,0.021,0.328,0.18,0.055
+plating_volume_ul,0.004,0.266,0.157,0.038
+matrix_stiffness_kpa,0.006,0.235,0.062,0.0
+wnt_dose,0.013,0.233,0.102,0.023
+rock_inhibitor_h,0.011,0.227,0.012,0.01
+dissociation_min,0.014,0.196,0.027,0.0
+matrix_conc_pct,0.01,0.166,0.035,0.0
+temperature_c,0.001,0.159,0.02,0.027
+o2_percent,0.049,0.147,0.039,0.01
+inhibitor_dose,0.005,0.13,0.029,0.01
+seeding_density,0.005,0.112,0.034,0.004
+wnt_duration,0.024,0.05,0.002,0.011
+shaking_rpm,0.009,0.046,0.066,0.005
