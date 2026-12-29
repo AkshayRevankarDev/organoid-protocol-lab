@@ -1,0 +1,217 @@
+{
+  "note": "Hidden truth. analysis/ must not read this except to grade itself.",
+  "kinetics": {
+    "rS": 0.75,
+    "rP": 0.35,
+    "kSP": 0.7,
+    "kPD": 0.75,
+    "kOff": 0.12,
+    "muS": 0.3,
+    "muP": 0.22,
+    "muD": 0.1,
+    "K": 60.0,
+    "KM": 1.1,
+    "KN": 0.15,
+    "kdeg": 0.75,
+    "consume": 0.012,
+    "o2_opt": 8.0,
+    "o2_width": 6.5,
+    "death_o2": 1.4,
+    "stiff_gain": 0.12
+  },
+  "alpha": 11.0,
+  "q50": 0.06258661557036377,
+  "importance_method": "Morris elementary effects, 24 backgrounds, 25th to 75th percentile step, units are logit(pass rate)",
+  "true_importance": {
+    "wnt_dose": {
+      "mu": 0.28669659124745667,
+      "mu_star": 0.436451709626882,
+      "sigma": 0.602677156200433
+    },
+    "wnt_on_day": {
+      "mu": 0.5954283399331103,
+      "mu_star": 0.5976082931711924,
+      "sigma": 0.7577994134589077
+    },
+    "wnt_duration": {
+      "mu": 0.475256482403497,
+      "mu_star": 0.6032043806745884,
+      "sigma": 0.8836153090328934
+    },
+    "inhibitor_dose": {
+      "mu": -0.17499319223782284,
+      "mu_star": 0.21256670354047935,
+      "sigma": 0.3061608287580818
+    },
+    "media_change_interval_h": {
+      "mu": -0.14023933545705972,
+      "mu_star": 0.14225835806478535,
+      "sigma": 0.2759182988250728
+    },
+    "glucose_mm": {
+      "mu": 0.3902032555091573,
+      "mu_star": 0.3902032555091573,
+      "sigma": 0.46531849182419993
+    },
+    "o2_percent": {
+      "mu": -1.194485583163522,
+      "mu_star": 1.194485583163522,
+      "sigma": 1.14543930917698
+    },
+    "matrix_stiffness_kpa": {
+      "mu": 0.05016917887169695,
+      "mu_star": 0.053453771906844194,
+      "sigma": 0.0779392176425982
+    },
+    "matrix_conc_pct": {
+      "mu": 0.0,
+      "mu_star": 0.0,
+      "sigma": 0.0
+    },
+    "rock_inhibitor_h": {
+      "mu": 0.007554855635470605,
+      "mu_star": 0.007929453768269486,
+      "sigma": 0.006746592033940387
+    },
+    "shaking_rpm": {
+      "mu": 0.017180210970120197,
+      "mu_star": 0.017706804566816642,
+      "sigma": 0.030645716758887033
+    },
+    "seeding_density": {
+      "mu": 0.18338985618902434,
+      "mu_star": 0.2422998587792323,
+      "sigma": 0.3875020658539658
+    },
+    "plating_volume_ul": {
+      "mu": 0.0,
+      "mu_star": 0.0,
+      "sigma": 0.0
+    },
+    "dissociation_min": {
+      "mu": -0.0009069817694796634,
+      "mu_star": 0.0012024657033494115,
+      "sigma": 0.0013900422205031318
+    },
+    "temperature_c": {
+      "mu": 0.0,
+      "mu_star": 0.0,
+      "sigma": 0.0
+    }
+  },
+  "driver_labels": {
+    "wnt_dose": "driver",
+    "wnt_on_day": "driver",
+    "wnt_duration": "driver",
+    "inhibitor_dose": "weak",
+    "media_change_interval_h": "weak",
+    "glucose_mm": "driver",
+    "o2_percent": "driver",
+    "matrix_stiffness_kpa": "inert",
+    "matrix_conc_pct": "inert",
+    "rock_inhibitor_h": "inert",
+    "shaking_rpm": "inert",
+    "seeding_density": "weak",
+    "plating_volume_ul": "inert",
+    "dissociation_min": "inert",
+    "temperature_c": "inert"
+  },
+  "true_drivers": [
+    "wnt_dose",
+    "wnt_on_day",
+    "wnt_duration",
+    "glucose_mm",
+    "o2_percent"
+  ],
+  "weak_drivers": [
+    "inhibitor_dose",
+    "media_change_interval_h",
+    "seeding_density"
+  ],
+  "inert": [
+    "matrix_stiffness_kpa",
+    "matrix_conc_pct",
+    "rock_inhibitor_h",
+    "shaking_rpm",
+    "plating_volume_ul",
+    "dissociation_min",
+    "temperature_c"
+  ],
+  "line_effects": [
+    {
+      "line": "LINE_A",
+      "line_intercept": 0.09389281542511752,
+      "line_wnt_sens": 0.8465163389757439
+    },
+    {
+      "line": "LINE_B",
+      "line_intercept": -0.4395207225804831,
+      "line_wnt_sens": 0.09840416019987377
+    },
+    {
+      "line": "LINE_C",
+      "line_intercept": 0.2629328871785204,
+      "line_wnt_sens": -0.9238281242023575
+    },
+    {
+      "line": "LINE_D",
+      "line_intercept": 0.6310153714274224,
+      "line_wnt_sens": -0.0004320733550377514
+    }
+  ],
+  "lot_effect": {
+    "LOT_1": 0.0,
+    "LOT_2": -0.12,
+    "LOT_3": -0.85
+  },
+  "operator_effect": {
+    "OP_1": 0.0,
+    "OP_2": -0.22
+  },
+  "passage_slope": -0.11,
+  "sd_batch": 0.33,
+  "sd_plate": 0.18,
+  "batch_effects": {
+    "B01": -0.1874903015689188,
+    "B02": 0.10037672489133043,
+    "B03": 0.2387353201468244,
+    "B04": -0.565339575450652,
+    "B05": -0.13622908195001573,
+    "B06": -0.25696645816822655,
+    "B07": -0.4737464026734042,
+    "B08": 0.2242936612172505
+  },
+  "correlated_pairs": [
+    [
+      "wnt_dose",
+      "inhibitor_dose",
+      0.72
+    ],
+    [
+      "matrix_stiffness_kpa",
+      "matrix_conc_pct",
+      0.88
+    ],
+    [
+      "media_change_interval_h",
+      "glucose_mm",
+      -0.63
+    ],
+    [
+      "shaking_rpm",
+      "plating_volume_ul",
+      0.45
+    ],
+    [
+      "wnt_duration",
+      "wnt_on_day",
+      -0.4
+    ],
+    [
+      "seeding_density",
+      "dissociation_min",
+      0.35
+    ]
+  ],
+  "t_end_days": 14.0
+}
