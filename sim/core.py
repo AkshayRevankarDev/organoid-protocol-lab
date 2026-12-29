@@ -118,25 +118,36 @@ def initial_state(p: dict) -> list[float]:
     return [s0, 0.0, 0.0, 0.0, 0.0, 1.0]
 
 
-def simulate(p: dict, k: Kinetics = GROUND_TRUTH, t_end: float = T_END, n_out: int = 64):
-    """Integrate one run. Returns (t, Y) with Y shaped (6, n_out)."""
-    t_eval = np.linspace(0.0, t_end, n_out)
-    # Switch-on and switch-off of the morphogen are discontinuities; LSODA with a
-    # tight max_step across the window keeps them from being stepped over.
-    sol = solve_ivp(
-        rhs,
-        (0.0, t_end),
-        initial_state(p),
-        args=(p, k),
-        t_eval=t_eval,
-        method="LSODA",
-        rtol=1e-7,
-        atol=1e-9,
-        max_step=0.25,
-    )
-    if not sol.success:
-        raise RuntimeError(f"integration failed: {sol.message}")
-    return sol.t, np.clip(sol.y, 0.0, None)
+def simulate(p: dict, k: Kinetics = GROUND_TRUTH, t_end: float = T_END, n_out: int = 64,
+             t_eval=None):
+    """Integrate one run. Returns (t, Y) with Y shaped (6, len(t))."""
+    t_eval = np.linspace(0.0, t_end, n_out) if t_eval is None else np.asarray(t_eval, dtype=float)
+
+    # The morphogen switches on and off, and the ROCK inhibitor is withdrawn, at
+    # fixed times. Stepping an adaptive solver across a discontinuity makes the
+    # objective surface rough, which shows up later as a jagged profile
+    # likelihood, so the integration is split at those times instead.
+    breaks = {0.0, float(t_end)}
+    for b in (float(p["wnt_on_day"]), float(p["wnt_on_day"]) + float(p["wnt_duration"]),
+              float(p["rock_inhibitor_h"]) / 24.0):
+        if 0.0 < b < t_end:
+            breaks.add(b)
+    edges = sorted(breaks)
+
+    y0 = np.asarray(initial_state(p), dtype=float)
+    out = np.empty((6, len(t_eval)))
+    filled = np.zeros(len(t_eval), dtype=bool)
+    for a, b in zip(edges[:-1], edges[1:]):
+        mask = (t_eval >= a) & (t_eval <= b) & (~filled)
+        sol = solve_ivp(rhs, (a, b), y0, args=(p, k), method="LSODA",
+                        rtol=1e-8, atol=1e-10, dense_output=True)
+        if not sol.success:
+            raise RuntimeError(f"integration failed: {sol.message}")
+        if mask.any():
+            out[:, mask] = sol.sol(t_eval[mask])
+            filled |= mask
+        y0 = sol.y[:, -1]   # carry the state across the switch
+    return t_eval, np.clip(out, 0.0, None)
 
 
 def endpoint_features(p: dict, k: Kinetics = GROUND_TRUTH) -> dict:

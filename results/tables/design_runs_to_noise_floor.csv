@@ -1,0 +1,7 @@
+space,method,runs_to_reach_noise_floor,seeds_that_reached
+from_the_screen,bayesopt,8,8
+from_the_screen,doe,8,10
+from_the_screen,random,8,8
+oracle_true_drivers,bayesopt,8,10
+oracle_true_drivers,doe,8,10
+oracle_true_drivers,random,8,10

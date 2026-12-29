@@ -1,0 +1,11 @@
+
+model organoid_commitment
+    // Morphogen-driven commitment chain, constant morphogen input off.
+    S = 10; P = 0; D = 0; M = 3.0;
+    kSP = 0.7093737772561438; kPD = 0.7681291076910786; KM = 1.318278811438456; kdeg = 0.6623187541398311; kOff = 0.11947197616059091;
+
+    J1: S -> P; kSP * (M / (KM + M)) * S;
+    J2: P -> D; kPD * (M / (KM + M)) * P;
+    J3: D -> ; kOff * (M / (KM + M)) * D;
+    J4: M -> ; kdeg * M;
+end

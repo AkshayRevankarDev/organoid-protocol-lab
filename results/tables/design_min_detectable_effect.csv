@@ -1,0 +1,6 @@
+runs_per_arm,min_detectable_difference_in_pass_rate
+3,0.524
+4,0.409
+6,0.31
+8,0.26
+12,0.207
