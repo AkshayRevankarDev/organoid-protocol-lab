@@ -104,9 +104,13 @@ because reproducibility matters, not because it has been verified.
 ## Determinism
 
 Every random draw comes from `common/paths.rng(stream)`, which is seeded from a single
-master seed. Running `make all` twice gives byte-identical datasets, tables and
-reports; this was checked by rerunning the modules and confirming that git saw no
-change. `tests/test_pipeline.py` also checks the generator, the bootstrap, and that the
+master seed. This was checked properly: a fresh `git clone` into another directory,
+then `make setup && make all`, reproduces every dataset, figure, table and report
+byte for byte. Two things had to be fixed to make that true. The SBML report carried
+the absolute path of whoever ran it, and the penalised and mixed-model fits are
+iterative, so their scores moved in the eighth decimal depending on machine load;
+those tables are now saved to six decimals, which is well past anything meaningful
+in a Brier score. `tests/test_pipeline.py` also checks the generator, the bootstrap, and that the
 pseudo single-cell table does not depend on Python's per-process string hash, which it
 quietly did in an earlier version.
 

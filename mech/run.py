@@ -58,7 +58,7 @@ def fig_profiles(profiles: dict) -> None:
         ax.plot(prof["value"], prof["delta_chi2"], "-o", ms=3)
         ax.axhline(3.84, color="red", ls="--", lw=0.8)
         ax.axvline(getattr(core.GROUND_TRUTH, name), color="green", ls=":", lw=1.0)
-        ax.set_xscale("log"); ax.set_title(name, fontsize=8)
+        ax.locator_params(axis="x", nbins=4); ax.set_title(name, fontsize=8)
         ax.set_ylim(0, max(12, float(prof["delta_chi2"].max()) * 1.05))
     for ax in axes.ravel()[len(profiles):]:
         ax.axis("off")

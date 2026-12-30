@@ -176,8 +176,10 @@ def main() -> None:
 
     # 2. models and validation
     long, wide = validation.leakage_table(df, MAIN_SPECS)
-    save_table(long, "validation_long.csv")
-    save_table(wide, "validation_by_scheme.csv")
+    # Rounded: these solvers are iterative, and digits past here are solver roundoff,
+    # not a difference anyone could act on.
+    save_table(long.round(6), "validation_long.csv")
+    save_table(wide.round(6), "validation_by_scheme.csv")
     fig_validation(long)
     best_model = str(wide[wide["model"].isin(MAIN_SPECS)]
                      .sort_values("leave_one_batch_out").iloc[0]["model"])

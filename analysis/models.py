@@ -156,7 +156,7 @@ def fit(spec: Spec, df: pd.DataFrame, alpha: float | None = None) -> Fitted:
         l1_ratio=1.0 if spec.penalty == "lasso" else 0.0,
         C=1.0 / (a * n_trials),
         solver="liblinear" if spec.penalty == "lasso" else "lbfgs",
-        max_iter=2000, tol=1e-7, fit_intercept=True,
+        max_iter=2000, tol=1e-7, fit_intercept=True, random_state=0,
     )
     clf.fit(xx[keep], yy[keep], sample_weight=ww[keep])
     params = np.concatenate([clf.intercept_, clf.coef_.ravel()])

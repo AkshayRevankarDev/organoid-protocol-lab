@@ -8,12 +8,13 @@ a reaction network, and saying which part was left out, is the honest version.
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import numpy as np
 from scipy.integrate import solve_ivp
 
-from common.paths import DATA
+from common.paths import DATA, ROOT
 
 ANTIMONY = """
 model organoid_commitment
@@ -69,7 +70,8 @@ def compare(params: dict, m0: float = 3.0, t_end: float = 14.0, n: int = 141,
         "species": ["S", "P", "D", "M"],
         "n_timepoints": int(n),
         "sbml_bytes": len(sbml),
-        "sbml_path": str(out_dir / "organoid_commitment.xml"),
+        # Relative, so the report does not carry the absolute path of whoever ran it.
+        "sbml_path": os.path.relpath(out_dir / "organoid_commitment.xml", ROOT),
         "left_out_of_the_sbml": [
             "the timed morphogen input (switched on and off by protocol settings)",
             "the nutrient balance with continuous feeding",
