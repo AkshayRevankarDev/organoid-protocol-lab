@@ -1,0 +1,25 @@
+name: docker
+
+on:
+  push:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: make docker
+      - name: Run the pipeline, then the tests, inside the image
+        run: |
+          docker run --rm -v "$PWD/results:/app/results" -v "$PWD/data:/app/data" \
+            organoid-protocol-lab sh -c "make all && make test"
+      # Informational: the published files were generated on macOS arm64.
+      - name: Compare regenerated files with the published ones
+        run: git diff --stat

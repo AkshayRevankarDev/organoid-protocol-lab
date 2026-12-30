@@ -1,4 +1,5 @@
-FROM python:3.11-slim
+# amd64 only: antimony and libroadrunner publish no arm64 Linux wheels.
+FROM --platform=linux/amd64 python:3.11-slim
 
 # tellurium ships compiled wheels that need libgomp and libxml2 at runtime.
 RUN apt-get update && apt-get install -y --no-install-recommends \
