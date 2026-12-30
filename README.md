@@ -79,20 +79,24 @@ Individual modules: `make sim`, `make analysis`, `make mech`, `make design`, `ma
 
 ### Runtime
 
-Measured on an Apple M-series laptop, Python 3.11, single process:
+Measured on an Apple M-series laptop with 12 cores, Python 3.11, each target timed on
+its own from a clean clone. `make all` was timed separately and varies by about a
+minute with machine load:
 
 | Step | Time |
 |---|---|
-| `make sim` | 7 s |
-| `make analysis` | 45 s |
-| `make mech` | 7 min |
-| `make design` | 2 min 15 s |
-| `make qc` | 44 s |
-| `make all` | 10 min 32 s |
-| `make test` | 9 s |
+| `make sim` | 12 s |
+| `make analysis` | 1 min 14 s |
+| `make mech` | 9 min 50 s |
+| `make design` | 3 min 22 s |
+| `make qc` | 1 min 7 s |
+| `make all` | 16 min |
+| `make test` | 15 s |
 
 `make mech` is the slow step; most of it is the PyMC posterior, which uses a
-gradient-free sampler because the ODE is not differentiable through PyTensor.
+gradient-free sampler because the ODE is not differentiable through PyTensor. It runs
+4 chains in parallel, and `make design` runs its seeds across 4 processes, so both
+targets use more than one core.
 
 ### Docker
 
