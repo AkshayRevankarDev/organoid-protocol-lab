@@ -5,7 +5,8 @@ only where this repository runs the tool in code, and the file path is given so 
 claim can be checked. Everything else is "familiar" or "none".
 
 This file is scoped to this repository. It is not a statement about everything
-Akshay Revankar has ever used.
+Akshay Revankar has ever used: several of these tools were used in work that is not
+in this repo, and this table does not try to cover that.
 
 | Item | This repo | Evidence |
 |---|---|---|
