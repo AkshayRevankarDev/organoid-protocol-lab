@@ -14,6 +14,7 @@ import statsmodels.api as sm
 from statsmodels.genmod.bayes_mixed_glm import BinomialBayesMixedGLM
 
 from analysis.data import design, to_organoid_level
+from common.paths import rng
 from sim import protocol
 
 
@@ -47,8 +48,10 @@ def fit_mixed(df: pd.DataFrame, columns: list[str] | None = None) -> MixedFitted
     n_line = dummies["line"].shape[1]
     ident = np.concatenate([np.zeros(n_line, dtype=int),
                             np.ones(dummies["batch"].shape[1], dtype=int)])
+    # fit_vb draws its starting values from fresh OS entropy unless it is given a
+    # generator, which made every fitted score move in the eighth decimal.
     res = BinomialBayesMixedGLM(long["passed"].to_numpy(), exog, exog_vc, ident,
-                                vcp_p=2.0, fe_p=2.0).fit_vb(verbose=False)
+                                vcp_p=2.0, fe_p=2.0).fit_vb(verbose=False, rng=rng(31))
     vc_mean = np.asarray(res.vc_mean)
     line_fx = dict(zip([c[len("line_"):] for c in dummies["line"].columns], vc_mean[:n_line]))
     batch_fx = dict(zip([c[len("batch_"):] for c in dummies["batch"].columns], vc_mean[n_line:]))

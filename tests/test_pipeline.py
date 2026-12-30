@@ -169,3 +169,14 @@ def test_group_factor_signs_do_not_depend_on_the_rows_scored():
     for start in range(0, len(df), 5):
         rows = slice(start, start + 5)
         pd.testing.assert_frame_equal(fn(x.iloc[rows], df.iloc[rows]), whole.iloc[rows])
+
+
+def test_mixed_model_is_seeded():
+    """statsmodels fit_vb starts from fresh OS entropy unless it is given a
+    generator, which silently made every mixed-model score irreproducible."""
+    from analysis.mixed import fit_mixed
+
+    df = load_runs()
+    a, b = fit_mixed(df), fit_mixed(df)
+    assert np.array_equal(a.fe, b.fe)
+    assert a.line_effects == b.line_effects

@@ -17,6 +17,6 @@ brier,mae,logloss,model,scheme,alpha_mean
 0.044864,0.160125,0.653025,glm_unpenalised,random_kfold,0.0
 0.058603,0.184058,0.694478,glm_unpenalised,leave_one_batch_out,0.0
 0.061879,0.182505,0.761339,glm_unpenalised,leave_one_line_out,0.0
-0.042973,0.136808,0.579659,mixed_line_batch,random_kfold,0.0
-0.089598,0.223893,0.698598,mixed_line_batch,leave_one_batch_out,0.0
+0.042973,0.136809,0.579659,mixed_line_batch,random_kfold,0.0
+0.089598,0.223893,0.698599,mixed_line_batch,leave_one_batch_out,0.0
 0.050058,0.162406,0.620487,mixed_line_batch,leave_one_line_out,0.0

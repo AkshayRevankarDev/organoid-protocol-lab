@@ -106,11 +106,13 @@ because reproducibility matters, not because it has been verified.
 Every random draw comes from `common/paths.rng(stream)`, which is seeded from a single
 master seed. This was checked properly: a fresh `git clone` into another directory,
 then `make setup && make all`, reproduces every dataset, figure, table and report
-byte for byte. Two things had to be fixed to make that true. The SBML report carried
-the absolute path of whoever ran it, and the penalised and mixed-model fits are
-iterative, so their scores moved in the eighth decimal depending on machine load;
-those tables are now saved to six decimals, which is well past anything meaningful
-in a Brier score. `tests/test_pipeline.py` also checks the generator, the bootstrap, and that the
+byte for byte. Two defects had to be fixed before that was true. The SBML report
+carried the absolute path of whoever ran it. More seriously, the mixed model called
+`statsmodels` `fit_vb`, which seeds its starting values from fresh operating-system
+entropy unless it is handed a generator, so every mixed-model score moved in the
+eighth decimal on every run. It is given a seeded generator now. An earlier version
+of this section claimed byte-identical reruns on the strength of rerunning in the
+same directory, which is a weaker check and did not catch either defect. `tests/test_pipeline.py` also checks the generator, the bootstrap, and that the
 pseudo single-cell table does not depend on Python's per-process string hash, which it
 quietly did in an earlier version.
 

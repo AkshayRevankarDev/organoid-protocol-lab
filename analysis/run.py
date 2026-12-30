@@ -176,8 +176,8 @@ def main() -> None:
 
     # 2. models and validation
     long, wide = validation.leakage_table(df, MAIN_SPECS)
-    # Rounded: these solvers are iterative, and digits past here are solver roundoff,
-    # not a difference anyone could act on.
+    # Rounded because a Brier score past six decimals is not a difference anyone
+    # could act on.
     save_table(long.round(6), "validation_long.csv")
     save_table(wide.round(6), "validation_by_scheme.csv")
     fig_validation(long)
