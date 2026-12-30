@@ -1,7 +1,7 @@
-space,method,mean_regret,sd_regret,best_regret,worst_regret,mean_best_pass_rate
-from_the_screen,bayesopt,0.0917,0.0861,0.001,0.2576,0.8475
-from_the_screen,doe,0.0531,0.0,0.0531,0.0531,0.8861
-from_the_screen,random,0.111,0.0582,0.0353,0.2072,0.8282
-oracle_true_drivers,bayesopt,0.0064,0.0053,0.0008,0.0185,0.9826
-oracle_true_drivers,doe,0.041,0.0088,0.0274,0.0566,0.9479
-oracle_true_drivers,random,0.0195,0.015,0.0039,0.0467,0.9695
+space,method,mean_regret,sd_regret,best_regret,worst_regret,mean_pick_regret
+from_the_screen,bayesopt,0.0449,0.0524,0.0006,0.178,0.0961
+from_the_screen,doe,0.0354,0.0,0.0354,0.0354,0.0569
+from_the_screen,random,0.0815,0.0341,0.0254,0.1566,0.1399
+oracle_true_drivers,bayesopt,0.0103,0.0235,0.0005,0.1304,0.0232
+oracle_true_drivers,doe,0.04,0.0087,0.0259,0.058,0.0686
+oracle_true_drivers,random,0.0211,0.0177,0.0039,0.0826,0.0406

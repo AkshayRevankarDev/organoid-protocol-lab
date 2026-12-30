@@ -1,4 +1,4 @@
-"""Three ways to spend 40 runs: random, a blocked fractional factorial, and
+"""Three ways to spend 40 runs: random, a fractional factorial run in blocks, and
 sequential Bayesian optimisation.
 
 All three are charged the same budget and run through the same simulated lab, in
@@ -7,6 +7,8 @@ dropped and controls are placed.
 """
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor
+
 import numpy as np
 import pandas as pd
 import torch
@@ -14,6 +16,9 @@ from pyDOE3 import fracfact
 
 from design.lab import Lab, true_pass_rate
 from sim import protocol
+
+# One thread per worker process: compare() already runs seeds in parallel.
+torch.set_num_threads(1)
 
 BATCH_SIZE = 8
 N_ROUNDS = 5
@@ -45,8 +50,8 @@ def run_random(space, fixed, seed) -> pd.DataFrame:
 # --------------------------------------------------------------------- doe ---
 
 def factorial_design(n_factors: int, n_runs: int, seed: int) -> np.ndarray:
-    """Resolution IV style fractional factorial in the unit cube, plus centre
-    points, then blocked into plates. Falls back to a random Latin design if the
+    """Half-fraction two-level factorial in the unit cube, plus centre points, in
+    random order so each plate gets a random block. Falls back to a random Latin design if the
     generator string does not fit the number of factors."""
     gens = {4: "a b c abc", 5: "a b c d abcd", 6: "a b c d e abcde",
             7: "a b c d e f abcdef"}
@@ -133,24 +138,31 @@ METHODS = {"random": run_random, "doe": run_doe, "bayesopt": run_bo}
 
 def regret_curve(df: pd.DataFrame, optimum: float) -> pd.DataFrame:
     """Simple regret after each round, measured on the true pass rate of the
-    best condition tried so far. The lab never sees this column."""
+    best condition tried so far. The lab never sees this column.
+
+    pick_regret is the same thing for the condition with the best observed pass
+    rate, which is the one a lab would actually carry forward.
+    """
     rows = []
     best = -np.inf
     for r in sorted(df["round"].unique()):
         best = max(best, float(df.loc[df["round"] <= r, "true_pass_rate"].max()))
+        pick = df.loc[df.loc[df["round"] <= r, "pass_rate"].idxmax(), "true_pass_rate"]
         rows.append({"round": int(r), "runs_used": int((df["round"] <= r).sum()),
                      "days_elapsed": int((r + 1) * TURNAROUND_DAYS),
-                     "best_true_pass_rate": best, "regret": optimum - best})
+                     "best_true_pass_rate": best, "regret": optimum - best,
+                     "pick_regret": optimum - float(pick)})
     return pd.DataFrame(rows)
 
 
+def _one_seed(name: str, space: list[str], fixed: dict, optimum: float, seed: int) -> pd.DataFrame:
+    curve = regret_curve(METHODS[name](space, fixed, seed), optimum)
+    return curve.assign(method=name, seed=seed)
+
+
 def compare(space: list[str], fixed: dict, optimum: float, seeds: range) -> pd.DataFrame:
-    out = []
-    for name, fn in METHODS.items():
-        for seed in seeds:
-            df = fn(space, fixed, int(seed))
-            curve = regret_curve(df, optimum)
-            curve["method"] = name
-            curve["seed"] = int(seed)
-            out.append(curve)
+    with ProcessPoolExecutor(max_workers=4) as pool:
+        jobs = [pool.submit(_one_seed, name, space, fixed, optimum, int(seed))
+                for name in METHODS for seed in seeds]
+        out = [j.result() for j in jobs]
     return pd.concat(out, ignore_index=True)

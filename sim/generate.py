@@ -180,9 +180,8 @@ def _timecourses(df: pd.DataFrame, gen: np.random.Generator, n_runs: int = 8) ->
     rows = []
     for _, row in picks.iterrows():
         p = {v: row[v] for v in protocol.NAMES}
-        t, y = core.simulate(p, n_out=400)
-        for d in days:
-            i = int(np.argmin(np.abs(t - d)))
+        _, y = core.simulate(p, t_eval=days)
+        for i, d in enumerate(days):
             S, P, D, X, M, N = y[:, i]
             live = max(S + P + D, 1e-9)
             # Gating noise on fractions, counting noise on the total.

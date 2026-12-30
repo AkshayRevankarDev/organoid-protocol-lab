@@ -1,5 +1,5 @@
 model,leave_one_batch_out,leave_one_line_out,prospective_12_runs
-hybrid_mech_plus_ml,0.15,0.145,0.119
+hybrid_mech_plus_ml,0.1501,0.145,0.1185
 intercept_only,0.2783,0.2689,0.1591
-mechanistic_only,0.1409,0.1315,0.121
+mechanistic_only,0.1409,0.1315,0.1207
 ml_only_ridge_quadratic,0.2185,0.1936,0.1198

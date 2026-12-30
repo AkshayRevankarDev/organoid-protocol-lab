@@ -60,7 +60,7 @@ def pseudo_replication(n_sim: int = 400, runs_per_arm: int = 6,
                        technical_replicates: int = 3, seed: int = 202) -> dict:
     """Both arms get the identical protocol, so every rejection is a false one.
 
-    Four ways of analysing the same null experiment:
+    Five ways of analysing the same null experiment:
       1. arms on separate days, organoid counts pooled and tested
       2. arms on separate days, run-level pass rates tested
       3. arms interleaved on one plate-day, run-level pass rates tested unpaired

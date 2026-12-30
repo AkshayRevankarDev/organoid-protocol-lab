@@ -122,7 +122,7 @@ def report() -> None:
         "## When the lumped ODE is not enough",
         "",
         f"Critical radius for a necrotic core at bulk nutrient 0.8: {crit}.",
-        f"A 30,000 cell organoid has radius {r30:.2f} mm, which sits just under the",
+        f"A 30,000 cell organoid has radius {r30:.2f} mm, which sits below the",
         "45 rpm threshold and above the static-culture threshold. So the lumped model is",
         "defensible for shaken culture at this size and not defensible for static culture",
         "or for larger organoids.",

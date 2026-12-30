@@ -14,6 +14,9 @@ from common.paths import DATA
 from sim import core, protocol
 
 FIT_PARAMS = list(core.FIT_PARAMS)
+# The default finite-difference step is about the size of the ODE solver tolerance,
+# which makes the Jacobian mostly noise.
+DIFF_STEP = 1e-4
 SIGMA = {"frac": 0.035, "log_live": 0.09, "viability": 0.02}
 
 
@@ -76,8 +79,14 @@ def start_point(jitter: float = 0.0, seed: int = 0) -> np.ndarray:
 def fit(tc: pd.DataFrame, settings: pd.DataFrame, theta0: np.ndarray | None = None):
     theta0 = start_point() if theta0 is None else theta0
     res = least_squares(residuals, theta0, args=(tc, settings), method="trf",
-                        bounds=(np.log(1e-4), np.log(1e3)), xtol=1e-10, ftol=1e-10)
+                        bounds=(np.log(1e-4), np.log(1e3)), xtol=1e-10, ftol=1e-10,
+                        diff_step=DIFF_STEP)
     return res
+
+
+def standard_errors(res) -> np.ndarray:
+    """Local standard errors on the log scale, used to size the profile grids."""
+    return np.sqrt(np.diag(np.linalg.inv(res.jac.T @ res.jac)))
 
 
 def chi2(theta_log: np.ndarray, tc: pd.DataFrame, settings: pd.DataFrame) -> float:
@@ -86,7 +95,7 @@ def chi2(theta_log: np.ndarray, tc: pd.DataFrame, settings: pd.DataFrame) -> flo
 
 
 def profile(param: str, theta_hat: np.ndarray, tc: pd.DataFrame, settings: pd.DataFrame,
-            n_points: int = 13, span: float = 0.8) -> pd.DataFrame:
+            span: float, n_points: int = 13) -> pd.DataFrame:
     """Profile likelihood: fix one parameter, re-optimise the rest."""
     i = FIT_PARAMS.index(param)
     grid = theta_hat[i] + np.linspace(-span, span, n_points)
@@ -100,7 +109,7 @@ def profile(param: str, theta_hat: np.ndarray, tc: pd.DataFrame, settings: pd.Da
             return residuals(full, tc, settings)
         r = least_squares(f, theta_hat[others], method="trf",
                           bounds=(np.log(1e-4), np.log(1e3)), xtol=1e-6, ftol=1e-6,
-                          max_nfev=30)
+                          diff_step=DIFF_STEP, max_nfev=30)
         rows.append({"param": param, "log_value": float(g), "value": float(np.exp(g)),
                      "chi2": float(np.sum(r.fun**2))})
     out = pd.DataFrame(rows)
@@ -110,20 +119,22 @@ def profile(param: str, theta_hat: np.ndarray, tc: pd.DataFrame, settings: pd.Da
 
 def profile_minimum(prof: pd.DataFrame) -> float:
     """log value where this profile is lowest. Re-optimising inside the profile
-    sometimes finds a better fit than the multistart optimum did, so the interval
+    can find a marginally better fit than the multistart optimum did, so the interval
     is taken around the profile's own minimum rather than around the estimate."""
     return float(prof.loc[prof["chi2"].idxmin(), "log_value"])
 
 
 def _crossing(prof: pd.DataFrame, centre: float, side: str, threshold: float):
-    """Where the profile crosses the threshold, by linear interpolation between
-    grid points. Returns None when it never crosses inside the scanned window."""
+    """Where the profile crosses the threshold. A profile is close to a parabola, so
+    its square root is interpolated: interpolating the parabola itself between grid
+    points puts the crossing too close to the minimum. Returns None when it never crosses inside the scanned window."""
     part = prof[prof["log_value"] <= centre] if side == "left" else prof[prof["log_value"] >= centre]
     part = part.sort_values("log_value", ascending=(side != "left"))
     prev = None
     for _, row in part.iterrows():
         if prev is not None and prev["delta_chi2"] <= threshold < row["delta_chi2"]:
-            f = (threshold - prev["delta_chi2"]) / (row["delta_chi2"] - prev["delta_chi2"])
+            a, b, t = np.sqrt([prev["delta_chi2"], row["delta_chi2"], threshold])
+            f = (t - a) / (b - a)
             return float(np.exp(prev["log_value"] + f * (row["log_value"] - prev["log_value"])))
         prev = row
     return None

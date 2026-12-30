@@ -2,8 +2,8 @@
 
 The ODE is not differentiable through PyTensor here, so the likelihood is wrapped
 in a black-box Op and sampled with DEMetropolisZ. That is slower per effective
-sample than NUTS would be, and the chains below are short. Effective sample
-sizes are reported so the reader can see exactly how short.
+sample than NUTS would be, so effective sample sizes are reported next to every
+interval.
 """
 from __future__ import annotations
 
@@ -37,14 +37,15 @@ class _LogLike(Op):
 
 
 def sample(tc: pd.DataFrame, settings: pd.DataFrame, theta_hat: np.ndarray,
-           draws: int = 1000, tune: int = 1000, chains: int = 2, seed: int = 20261229):
+           draws: int = 5000, tune: int = 1500, chains: int = 4, seed: int = 20261229):
     loglike = _LogLike(tc, settings)
     with pm.Model() as model:
-        # Lognormal priors centred two-fold away from the fitted value, wide enough
-        # to let the posterior tell us when the data cannot pin a parameter down.
-        theta = pm.Normal("log_theta", mu=theta_hat, sigma=1.0, shape=len(theta_hat))
+        # Lognormal priors centred on the deliberately wrong starting guess, not on the
+        # fitted value: centring on the fit would use the data twice.
+        theta = pm.Normal("log_theta", mu=F.start_point(), sigma=1.0, shape=len(theta_hat))
         pm.Potential("likelihood", loglike(theta))
-        idata = pm.sample(draws=draws, tune=tune, chains=chains, cores=1,
+        idata = pm.sample(draws=draws, tune=tune, chains=chains, cores=chains,
+                          initvals={"log_theta": theta_hat},
                           step=pm.DEMetropolisZ(), random_seed=seed,
                           progressbar=False, compute_convergence_checks=True)
     return idata
@@ -53,14 +54,14 @@ def sample(tc: pd.DataFrame, settings: pd.DataFrame, theta_hat: np.ndarray,
 def summarise(idata, theta_hat: np.ndarray) -> pd.DataFrame:
     import arviz as az
 
-    s = az.summary(idata, var_names=["log_theta"], round_to=6)
+    s = az.summary(idata, var_names=["log_theta"], round_to=6, hdi_prob=0.95)
     s = s.reset_index(drop=True)
     s.insert(0, "param", F.FIT_PARAMS)
     out = pd.DataFrame({
         "param": F.FIT_PARAMS,
-        "posterior_median": np.exp(s["mean"].to_numpy()).round(4),
-        "hdi_low": np.exp(s["hdi_3%"].to_numpy()).round(4),
-        "hdi_high": np.exp(s["hdi_97%"].to_numpy()).round(4),
+        "posterior_median": np.exp(idata.posterior["log_theta"].median(("chain", "draw")).to_numpy()).round(4),
+        "hdi_low": np.exp(s["hdi_2.5%"].to_numpy()).round(4),
+        "hdi_high": np.exp(s["hdi_97.5%"].to_numpy()).round(4),
         "ess_bulk": s["ess_bulk"].round(0),
         "r_hat": s["r_hat"].round(3),
         "least_squares": np.exp(theta_hat).round(4),

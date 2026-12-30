@@ -2,7 +2,8 @@
 
 Random k-fold over runs leaks donor, batch, lot and operator structure into the
 training set. Leave-one-line-out and leave-one-batch-out do not. The gap between
-them is the honest estimate of how much of the apparent skill is leakage.
+them is only partly leakage: held-out groups are also harder to predict. The intercept-only
+model has nothing to memorise, so its own gap is subtracted to get the net columns.
 """
 from __future__ import annotations
 
@@ -94,7 +95,7 @@ def cross_validate_mixed(df: pd.DataFrame, scheme: str) -> dict:
     return out
 
 
-def leakage_table(df: pd.DataFrame, spec_names: list[str]) -> pd.DataFrame:
+def leakage_table(df: pd.DataFrame, spec_names: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
     rows = []
     for name in spec_names:
         for scheme in ("random_kfold", "leave_one_batch_out", "leave_one_line_out"):
@@ -105,4 +106,7 @@ def leakage_table(df: pd.DataFrame, spec_names: list[str]) -> pd.DataFrame:
     wide = out.pivot(index="model", columns="scheme", values="brier")
     wide["inflation_batch"] = wide["leave_one_batch_out"] - wide["random_kfold"]
     wide["inflation_line"] = wide["leave_one_line_out"] - wide["random_kfold"]
+    for key in ("batch", "line"):
+        gap = wide[f"inflation_{key}"]
+        wide[f"net_{key}"] = gap - gap["intercept_only"]
     return out, wide.reset_index()

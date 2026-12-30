@@ -27,7 +27,7 @@ and all three methods are charged the same budget.
 
 ## Which variables to optimise
 
-- chosen from the module 2 screen: ['media_change_interval_h', 'wnt_on_day', 'matrix_stiffness_kpa', 'shaking_rpm', 'o2_percent', 'inhibitor_dose']
+- chosen from the module 2 screen: ['wnt_on_day', 'matrix_stiffness_kpa', 'o2_percent', 'inhibitor_dose', 'rock_inhibitor_h', 'shaking_rpm']
 - the variables the simulator actually uses: ['wnt_dose', 'wnt_on_day', 'wnt_duration', 'glucose_mm', 'o2_percent']
 - overlap: ['o2_percent', 'wnt_on_day']
 
@@ -37,41 +37,52 @@ confounded runs.
 
 ## Regret after five rounds
 
-Best achievable true pass rate inside each space: {'from_the_screen': 0.939, 'oracle_true_drivers': 0.989}
+Best achievable true pass rate inside each space: {'from_the_screen': 0.903, 'oracle_true_drivers': 0.989}
 
 ```
-              space   method  mean_regret  sd_regret  best_regret  worst_regret  mean_best_pass_rate
-    from_the_screen bayesopt       0.0917     0.0861       0.0010        0.2576               0.8475
-    from_the_screen      doe       0.0531     0.0000       0.0531        0.0531               0.8861
-    from_the_screen   random       0.1110     0.0582       0.0353        0.2072               0.8282
-oracle_true_drivers bayesopt       0.0064     0.0053       0.0008        0.0185               0.9826
-oracle_true_drivers      doe       0.0410     0.0088       0.0274        0.0566               0.9479
-oracle_true_drivers   random       0.0195     0.0150       0.0039        0.0467               0.9695
+              space   method  mean_regret  sd_regret  best_regret  worst_regret  mean_pick_regret
+    from_the_screen bayesopt       0.0449     0.0524       0.0006        0.1780            0.0961
+    from_the_screen      doe       0.0354     0.0000       0.0354        0.0354            0.0569
+    from_the_screen   random       0.0815     0.0341       0.0254        0.1566            0.1399
+oracle_true_drivers bayesopt       0.0103     0.0235       0.0005        0.1304            0.0232
+oracle_true_drivers      doe       0.0400     0.0087       0.0259        0.0580            0.0686
+oracle_true_drivers   random       0.0211     0.0177       0.0039        0.0826            0.0406
 ```
 
-Read across the two spaces rather than down one. Given the right five variables, the
-sequential method wins clearly and the fixed design is the worst of the three. Given
-the six variables the screen chose, the ordering reverses: the fixed design is best and
-the sequential method is both worse on average and far more variable across seeds. The
-sequential method commits early to a region, so it is the one that suffers most when
-half the variables it is tuning do nothing. That is an argument for spending part of
-the budget on a blocked screen before starting a sequential loop, not an argument
-against sequential methods.
+mean_regret uses the best condition tried, which only the simulator can identify.
+mean_pick_regret uses the condition with the best observed pass rate, which is the one a
+lab would carry forward.
+
+Paired differences in regret, same simulated lab at each seed, 95% t interval:
+
+```
+              space            comparison  mean_difference    lo95    hi95
+    from_the_screen    bayesopt minus doe           0.0095 -0.0101  0.0290
+    from_the_screen bayesopt minus random          -0.0367 -0.0624 -0.0109
+oracle_true_drivers    bayesopt minus doe          -0.0297 -0.0397 -0.0197
+oracle_true_drivers bayesopt minus random          -0.0108 -0.0197 -0.0019
+```
+
+An interval that includes zero means these seeds do not separate the two methods. Given
+the true drivers, the sequential method beats both alternatives. Given the variables the
+screen chose, it beats random search but is not separable from the fixed design, and its
+spread across seeds is wider. The advantage of a sequential loop depends on the search
+space it is handed, which is an argument for a blocked screen first.
 
 A fractional factorial evaluates the same corner points every time, so its spread
 across seeds comes only from which block each point lands in, not from the conditions
 chosen. That is a real property of a fixed design, not a bug in the comparison.
 
-Runs needed before the remaining regret drops below one noise floor (0.173 in pass rate):
+Median runs before the remaining regret drops below one noise floor, among seeds that got there (0.173 in pass rate):
 
 ```
-              space   method  runs_to_reach_noise_floor  seeds_that_reached
-    from_the_screen bayesopt                          8                   8
-    from_the_screen      doe                          8                  10
-    from_the_screen   random                          8                   8
-oracle_true_drivers bayesopt                          8                  10
-oracle_true_drivers      doe                          8                  10
-oracle_true_drivers   random                          8                  10
+              space   method  median_runs_to_noise_floor  seeds_that_reached
+    from_the_screen bayesopt                        16.0                  29
+    from_the_screen      doe                         8.0                  30
+    from_the_screen   random                        16.0                  30
+oracle_true_drivers bayesopt                         8.0                  30
+oracle_true_drivers      doe                         8.0                  30
+oracle_true_drivers   random                         8.0                  30
 ```
 
 ## Noise floor
@@ -111,7 +122,7 @@ counting runs as the unit:
            12                                   0.207
 ```
 
-This is the number that decides whether a screen is worth running at all. With 0.173 run to run spread, a four-run arm cannot see a 0.36 point effect, let alone a smaller one.
+This is the number that decides whether a screen is worth running at all. With 0.173 run to run spread, a two-arm comparison with four runs each needs a true difference of about 0.41 to be detected reliably.
 
 ## Biological and technical replicates
 
@@ -132,9 +143,9 @@ a false positive. Nominal rate 0.05.
 }
 ```
 
-Reading those four numbers in order gives the whole rule:
+Reading those five numbers in order gives the whole rule:
 
-- pooling organoids and testing counts: 64% false positives. Organoids in a well are not independent samples of the protocol.
+- pooling organoids and testing counts: 64% false positives. Organoids in a run are not independent samples of the protocol.
 - run-level test, but the two arms on different days: 35%. Using the right unit does not help when the arm is confounded with the plate day.
 - run-level test, arms interleaved on one plate-day, unpaired: 1%. Blocking fixes the
   confounding, and leaving the line structure out of the test makes it conservative.
@@ -177,7 +188,7 @@ positive rate. Nothing from rounds one to three is reported as an effect size.
   real assay.
 - Regret is computed against the best point in the search space, found by dense random
   search on the simulator. That number does not exist in a real project.
-- 10 seeds per method. The bands in the figures are 10th to 90th percentile
+- 30 seeds per method. The bands in the figures are 10th to 90th percentile
   across seeds, not confidence intervals on a mean.
 - The Bayesian optimiser models the logit of the pass rate with a single-task GP and a
   shared noise term. It does not model the binomial count noise, which varies with the

@@ -146,3 +146,26 @@ def test_pseudo_scrna_is_stable_across_processes():
     outs = [subprocess.run([sys.executable, "-c", code], capture_output=True,
                            text=True, check=True).stdout for _ in range(2)]
     assert outs[0] == outs[1]
+
+
+def test_profile_interval_is_right_on_a_known_parabola():
+    """A coarse grid must still recover the exact 1.96 standard error interval."""
+    from mech import fitting
+
+    se = 0.05
+    log_value = np.linspace(-0.3, 0.3, 13)
+    prof = pd.DataFrame({"log_value": log_value, "delta_chi2": (log_value / se) ** 2})
+    hi = fitting._crossing(prof, 0.0, "right", 3.84)
+    lo = fitting._crossing(prof, 0.0, "left", 3.84)
+    assert np.isclose(np.log(hi), np.sqrt(3.84) * se)
+    assert np.isclose(np.log(lo), -np.sqrt(3.84) * se)
+
+
+def test_group_factor_signs_do_not_depend_on_the_rows_scored():
+    df = load_runs()
+    x = protocol.center_frame(df)
+    fn = models.make_group_features(models.variable_clusters(x), x)
+    whole = fn(x, df)
+    for start in range(0, len(df), 5):
+        rows = slice(start, start + 5)
+        pd.testing.assert_frame_equal(fn(x.iloc[rows], df.iloc[rows]), whole.iloc[rows])

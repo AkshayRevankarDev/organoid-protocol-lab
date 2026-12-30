@@ -10,13 +10,14 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 from common.paths import DATA, REPORTS, TABLES, save_fig, save_table
 from design import lab, plate, replicates, strategies
 
 warnings.filterwarnings("ignore")
 
-N_SEEDS = 10
+N_SEEDS = 30
 N_SPACE = 6
 
 
@@ -101,11 +102,24 @@ def main() -> None:
              .groupby(["space", "method"])
              .agg(mean_regret=("regret", "mean"), sd_regret=("regret", "std"),
                   best_regret=("regret", "min"), worst_regret=("regret", "max"),
-                  mean_best_pass_rate=("best_true_pass_rate", "mean"))
+                  mean_pick_regret=("pick_regret", "mean"))
              .round(4).reset_index())
     save_table(final, "design_final_regret.csv")
 
-    # Rounds needed to get within one noise-floor of the optimum.
+    # Every method meets the same simulated lab at a given seed, so compare in pairs.
+    last = all_curves[all_curves["runs_used"] == strategies.BATCH_SIZE * strategies.N_ROUNDS]
+    paired = []
+    for label in spaces:
+        wide = last[last["space"] == label].pivot(index="seed", columns="method", values="regret")
+        for other in ("doe", "random"):
+            d = wide["bayesopt"] - wide[other]
+            half = stats.t.ppf(0.975, len(d) - 1) * d.std(ddof=1) / np.sqrt(len(d))
+            paired.append({"space": label, "comparison": f"bayesopt minus {other}",
+                           "mean_difference": round(d.mean(), 4),
+                           "lo95": round(d.mean() - half, 4), "hi95": round(d.mean() + half, 4)})
+    paired = pd.DataFrame(paired)
+    save_table(paired, "design_paired_differences.csv")
+
     nf = replicates.noise_floor()
     noise_data = nf.pop("data")
     save_table(noise_data, "design_noise_floor_runs.csv")
@@ -123,10 +137,10 @@ def main() -> None:
         sub = all_curves[(all_curves["space"] == label)]
         for method, grp in sub.groupby("method"):
             within = grp[grp["regret"] <= nf["sd_across_all_runs"]]
-            runs = int(within["runs_used"].min()) if len(within) else -1
+            first = within.groupby("seed")["runs_used"].min()
             reached.append({"space": label, "method": method,
-                            "runs_to_reach_noise_floor": runs if runs > 0 else "not reached",
-                            "seeds_that_reached": int(within["seed"].nunique())})
+                            "median_runs_to_noise_floor": first.median(),
+                            "seeds_that_reached": len(first)})
     reached = pd.DataFrame(reached)
     save_table(reached, "design_runs_to_noise_floor.csv")
 
@@ -166,20 +180,24 @@ def main() -> None:
         f"Best achievable true pass rate inside each space: "
         f"{ {k: round(v, 3) for k, v in optima.items()} }",
         "", "```", final.to_string(index=False), "```", "",
-        "Read across the two spaces rather than down one. Given the right five variables, the",
-        "sequential method wins clearly and the fixed design is the worst of the three. Given",
-        "the six variables the screen chose, the ordering reverses: the fixed design is best and",
-        "the sequential method is both worse on average and far more variable across seeds. The",
-        "sequential method commits early to a region, so it is the one that suffers most when",
-        "half the variables it is tuning do nothing. That is an argument for spending part of",
-        "the budget on a blocked screen before starting a sequential loop, not an argument",
-        "against sequential methods.",
+        "mean_regret uses the best condition tried, which only the simulator can identify.",
+        "mean_pick_regret uses the condition with the best observed pass rate, which is the one a",
+        "lab would carry forward.",
+        "",
+        "Paired differences in regret, same simulated lab at each seed, 95% t interval:",
+        "", "```", paired.to_string(index=False), "```", "",
+        "An interval that includes zero means these seeds do not separate the two methods. Given",
+        "the true drivers, the sequential method beats both alternatives. Given the variables the",
+        "screen chose, it beats random search but is not separable from the fixed design, and its",
+        "spread across seeds is wider. The advantage of a sequential loop depends on the search",
+        "space it is handed, which is an argument for a blocked screen first.",
         "",
         "A fractional factorial evaluates the same corner points every time, so its spread",
         "across seeds comes only from which block each point lands in, not from the conditions",
         "chosen. That is a real property of a fixed design, not a bug in the comparison.",
         "",
-        "Runs needed before the remaining regret drops below one noise floor "
+        "Median runs before the remaining regret drops below one noise floor, among seeds that "
+        "got there "
         f"({nf['sd_across_all_runs']:.3f} in pass rate):",
         "", "```", reached.to_string(index=False), "```", "",
         "## Noise floor",
@@ -190,20 +208,20 @@ def main() -> None:
         "counting runs as the unit:",
         "", "```", mde.to_string(index=False), "```", "",
         "This is the number that decides whether a screen is worth running at all. With "
-        f"{nf['sd_across_all_runs']:.3f} run to run spread, a four-run arm cannot see a "
-        f"{float(mde.iloc[1]['min_detectable_difference_in_pass_rate']) - 0.05:.2f} point effect, "
-        "let alone a smaller one.",
+        f"{nf['sd_across_all_runs']:.3f} run to run spread, a two-arm "
+        f"comparison with four runs each needs a true difference of about "
+        f"{mde.iloc[1]['min_detectable_difference_in_pass_rate']:.2f} to be detected reliably.",
         "",
         "## Biological and technical replicates",
         "",
         "Null experiment: both arms get the identical protocol, so every significant result is",
         "a false positive. Nominal rate 0.05.",
         "", "```", json.dumps(pseudo, indent=2), "```", "",
-        "Reading those four numbers in order gives the whole rule:",
+        "Reading those five numbers in order gives the whole rule:",
         "",
         f"- pooling organoids and testing counts: "
         f"{pseudo['false_positive_rate_organoids_pooled_separate_days']:.0%} false positives. "
-        "Organoids in a well are not independent samples of the protocol.",
+        "Organoids in a run are not independent samples of the protocol.",
         f"- run-level test, but the two arms on different days: "
         f"{pseudo['false_positive_rate_runs_separate_days']:.0%}. Using the right unit does not "
         "help when the arm is confounded with the plate day.",

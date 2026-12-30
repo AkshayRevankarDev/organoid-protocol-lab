@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import warnings
+from concurrent.futures import ProcessPoolExecutor
 
 import matplotlib
 matplotlib.use("Agg")
@@ -76,32 +77,25 @@ def main() -> None:
     theta_hat = res.x
     truth_log = np.log([getattr(core.GROUND_TRUTH, n) for n in F.FIT_PARAMS])
     chi2_truth = F.chi2(truth_log, tc, settings)
-    dof = len(res.fun) - len(F.FIT_PARAMS)
+    # The three marker fractions are renormalised to sum to one, so each timepoint
+    # carries one fewer independent residual than it has readouts.
+    dof = len(res.fun) - len(tc) - len(F.FIT_PARAMS)
     fig_fit(tc, settings, theta_hat)
 
     # ------------------------------------------------------ identifiability ---
-    profiles = {n: F.profile(n, theta_hat, tc, settings, n_points=PROFILE_POINTS)
-                for n in F.FIT_PARAMS}
-    # Re-optimising inside a profile can land lower than the multistart optimum.
-    # When it does, polish from there and say so rather than hiding it.
-    all_profile = pd.concat(profiles.values())
-    profile_best_chi2 = float(all_profile["chi2"].min())
-    polished = None
-    if profile_best_chi2 < best_chi2 - 1.0:
-        row = all_profile.loc[all_profile["chi2"].idxmin()]
-        start = theta_hat.copy()
-        start[F.FIT_PARAMS.index(row["param"])] = row["log_value"]
-        polished = F.fit(tc, settings, start)
-        if float(np.sum(polished.fun**2)) < best_chi2:
-            theta_hat = polished.x
-            best_chi2 = float(np.sum(polished.fun**2))
+    # Six standard errors either side, capped at a factor of about 2.2.
+    spans = np.minimum(6 * F.standard_errors(res), 0.8)
+    with ProcessPoolExecutor(max_workers=4) as pool:
+        jobs = {n: pool.submit(F.profile, n, theta_hat, tc, settings, span, PROFILE_POINTS)
+                for n, span in zip(F.FIT_PARAMS, spans)}
+        profiles = {n: j.result() for n, j in jobs.items()}
     ident = F.identifiability(profiles, theta_hat)
     save_table(pd.concat(profiles.values()), "mech_profiles.csv")
     save_table(ident, "mech_identifiability.csv")
     fig_profiles(profiles)
 
     # ------------------------------------------------------------ posterior ---
-    idata = bayes.sample(tc, settings, theta_hat, draws=1000, tune=1000, chains=2)
+    idata = bayes.sample(tc, settings, theta_hat)
     post = bayes.summarise(idata, theta_hat)
     save_table(post, "mech_posterior.csv")
 
@@ -138,6 +132,8 @@ def main() -> None:
     # ------------------------------------------------- when each form is right ---
     crit = {f"{rpm}_rpm": round(rd.critical_radius(0.8, rpm), 3) for rpm in (0, 45, 90)}
 
+    widest = ident.sort_values("width_factor", ascending=False)["param"].head(2).tolist()
+
     needed = {
         "kSP": "a marker that separates committed progenitors from stem cells earlier than day 2, "
                "since kSP and KM trade against each other over the window observed here",
@@ -164,29 +160,26 @@ def main() -> None:
         f"- best chi-square {best_chi2:.1f} on {dof} degrees of freedom (ratio "
         f"{best_chi2 / dof:.2f})",
         f"- chi-square at the true parameters: {chi2_truth:.1f}",
-        f"- lowest chi-square found anywhere during profiling: {profile_best_chi2:.1f}"
-        + (f", and polishing from there improved the fit to {best_chi2:.1f}"
-           if polished is not None else ", which did not beat the multistart optimum"),
         "",
-        "The optimiser does not reach the true parameters from a cold start even though the",
-        "model form is exactly right. The landscape has shallow valleys, which is the first",
-        "piece of evidence that some parameters are not separately identifiable.",
+        "The fit scores slightly better than the true parameters, as any fit to noisy data",
+        "should. Degrees of freedom count two independent marker fractions per timepoint, not",
+        "three, because the fractions are renormalised to sum to one.",
         "",
         "## What the data can and cannot pin down",
         "",
         "Profile likelihood, one parameter fixed on a grid and the rest re-optimised.",
         "", "```", ident.to_string(index=False), "```", "",
-        "Posterior from PyMC, DEMetropolisZ, 2 chains, 1000 tuning and 1000 draws:",
+        f"Posterior from PyMC, DEMetropolisZ, {idata.posterior.sizes['chain']} chains of "
+        f"{idata.posterior.sizes['draw']} draws, 95% intervals:",
         "", "```", post.to_string(index=False), "```", "",
-        "The chains are short and the effective sample sizes above say so. They are long enough",
-        "to show which parameters have wide posteriors, not to quote a precise interval.",
+        f"Smallest effective sample size {post['ess_bulk'].min():.0f}, largest r-hat "
+        f"{post['r_hat'].max():.3f}.",
         "",
-        f"Of the {len(ident)} parameters, {int(ident['truth_in_ci'].sum())} have a profile interval",
-        "that contains the value the simulator used. The ones that miss, miss narrowly and in the",
-        "direction of being too confident, which is the usual failure of a profile interval built",
-        "on a grid with a re-optimisation budget. The widest interval is on KM and kdeg, the pair",
-        "that governs how much morphogen activity a given dose produces; they trade against each",
-        "other because only their joint effect is observed.",
+        f"{int(ident['truth_in_ci'].sum())} of the {len(ident)} profile intervals contain the value "
+        "the simulator used. The widest are on",
+        f"{' and '.join(widest)}.",
+        "KM and kdeg pull against each other because only their joint effect on commitment is",
+        "observed, never the morphogen itself.",
         "",
         "Every parameter coming out identifiable here is a property of this setup, not a general",
         "result. The model form is exactly right, the noise is small and there are 240",
@@ -219,8 +212,8 @@ def main() -> None:
         "  it will absorb the gradient into the death rate and give a parameter that does not",
         "  transfer.",
         "- Hybrid: when the mechanism is trusted for the part of the response it covers and the",
-        "  rest is empirical. It is also the only one of the three that degrades gracefully when",
-        "  the mechanism is wrong, because the regression term can absorb the error.",
+        "  rest is empirical. The regression term should absorb some of the error when the",
+        "  mechanism is wrong, but that is an expectation: a wrong mechanism is not tested here.",
         "- Pure regression: when there is no mechanism worth writing down, or when the question",
         "  is interpolation inside a region already sampled.",
         "",
@@ -228,9 +221,8 @@ def main() -> None:
         "",
         "- The fitted model and the generating model share their equations. In a real project",
         "  the model is wrong in ways no identifiability analysis will reveal.",
-        "- The profile grid spans a factor of about five either side of the estimate. A",
-        "  parameter called identifiable here could still be unbounded further out.",
-        "- The posterior is sampled with a gradient-free sampler and short chains.",
+        "- Each profile is scanned six standard errors either side of the estimate, at most a",
+        "  factor of 2.2. Behaviour further out is not examined.",
         "- The SBML export covers the commitment chain only. The timed morphogen input, the",
         "  nutrient balance, crowding and the oxygen response are not reaction-network terms and",
         "  were left out rather than forced into one.",

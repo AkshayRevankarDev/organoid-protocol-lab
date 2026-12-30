@@ -1,10 +1,10 @@
 model,scheme,brier,mae
 mechanistic_only,leave_one_batch_out,0.031,0.1409
-mechanistic_only,leave_one_line_out,0.0267,0.1315
-mechanistic_only,prospective_12_runs,0.0205,0.121
-hybrid_mech_plus_ml,leave_one_batch_out,0.0342,0.15
-hybrid_mech_plus_ml,leave_one_line_out,0.03,0.145
-hybrid_mech_plus_ml,prospective_12_runs,0.0196,0.119
+mechanistic_only,leave_one_line_out,0.0268,0.1315
+mechanistic_only,prospective_12_runs,0.0204,0.1207
+hybrid_mech_plus_ml,leave_one_batch_out,0.0343,0.1501
+hybrid_mech_plus_ml,leave_one_line_out,0.0301,0.145
+hybrid_mech_plus_ml,prospective_12_runs,0.0194,0.1185
 ml_only_ridge_quadratic,leave_one_batch_out,0.0723,0.2185
 ml_only_ridge_quadratic,leave_one_line_out,0.0558,0.1936
 ml_only_ridge_quadratic,prospective_12_runs,0.0276,0.1198

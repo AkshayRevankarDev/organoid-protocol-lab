@@ -11,8 +11,8 @@ import numpy as np
 import pandas as pd
 
 from analysis import audit, importance, models, posthoc, scrna, validation
-from analysis.data import design, load_runs, weighted_mae
-from common.paths import DATA, REPORTS, rng, save_fig, save_table
+from analysis.data import design, load_runs
+from common.paths import DATA, REPORTS, save_fig, save_table
 
 warnings.filterwarnings("ignore")
 
@@ -106,7 +106,7 @@ def declined_conclusions(df: pd.DataFrame, diag: dict) -> list[str]:
     if v_lot > 0.5:
         out.append(
             f"No statement about matrix lot. Lot and batch have Cramer's V {v_lot:.2f} in this "
-            f"design, so a lot effect and a batch effect are the same column of the data.")
+            f"design, so a lot effect and a batch effect are too entangled to separate with 40 runs.")
     if abs(diag["passage"]["spearman_passage_vs_batch"]) > 0.8:
         out.append(
             f"No statement about passage number. Passage and batch order have Spearman "
@@ -123,7 +123,7 @@ def declined_conclusions(df: pd.DataFrame, diag: dict) -> list[str]:
             "No variable treated as real on the strength of a bootstrap interval alone. In this "
             "run the method flagged " +
             ", ".join(diag["grade"]["inert_variables_falsely_flagged"]) +
-            ", which the simulator gives no effect at all, while missing " +
+            ", which have next to no effect in the simulator, while missing " +
             (", ".join(diag["grade"]["drivers_missed"]) or "nothing") + ".")
     if diag["replication"]["variants_on_all_three_lines"] < diag["replication"]["n_variants"] / 2:
         out.append(
@@ -137,19 +137,19 @@ def declined_conclusions(df: pd.DataFrame, diag: dict) -> list[str]:
         f"Spearman correlation above {sc['min_detectable_spearman_at_n8']} could reach p < 0.05, "
         f"and testing every protocol variable against every cell state would be "
         f"{sc['comparisons_if_all_variables_tested']} comparisons.")
-    inflation = diag["wide"].set_index("model").loc[diag["best_model"], "inflation_batch"]
-    if inflation > 0:
+    row = diag["wide"].set_index("model").loc[diag["best_model"]]
+    out.append(
+        f"No quoting of the random k-fold number as performance on a new batch. For "
+        f"{diag['best_model']} the Brier score changes by {row['inflation_batch']:+.3f} when whole "
+        f"batches are held out, and by {row['net_batch']:+.3f} net of the change in a model that "
+        f"has nothing to memorise.")
+    c = diag["chosen"]
+    if c["lo95"] <= 0:
         out.append(
-            f"No quoting of the random k-fold number. For {diag['best_model']} the Brier score "
-            f"rises by {inflation:.3f} when whole batches are held out instead of random runs, "
-            f"so random k-fold is measuring memory of the batch, not prediction.")
-    if diag["posthoc_gain_ci"][0] <= 0:
-        out.append(
-            f"No claim that the model predicts new runs usefully. On the 12 later runs the mean "
-            f"absolute error improves by {diag['posthoc_gain']:.3f} over predicting the training "
-            f"mean, 95% bootstrap interval "
-            f"[{diag['posthoc_gain_ci'][0]:.3f}, {diag['posthoc_gain_ci'][1]:.3f}], which "
-            f"includes zero.")
+            f"No claim that the model predicts new runs usefully. On the 12 later runs the model "
+            f"cross-validation chose changes mean absolute error by {-c['gain']:+.3f} against "
+            f"predicting the training mean; the 95% bootstrap interval on the gain is "
+            f"[{c['lo95']:.3f}, {c['hi95']:.3f}].")
     return out
 
 
@@ -179,7 +179,8 @@ def main() -> None:
     save_table(long, "validation_long.csv")
     save_table(wide, "validation_by_scheme.csv")
     fig_validation(long)
-    best_model = str(wide.sort_values("leave_one_batch_out").iloc[0]["model"])
+    best_model = str(wide[wide["model"].isin(MAIN_SPECS)]
+                     .sort_values("leave_one_batch_out").iloc[0]["model"])
 
     # 3. importance with uncertainty, graded against the hidden truth
     spec = models.SPECS["ridge_quadratic"]
@@ -193,7 +194,7 @@ def main() -> None:
 
     # factor level: the question the design can actually answer
     groups = eff["clusters"]
-    gspec = models.Spec("grouped_ridge", models.make_group_features(groups), "ridge",
+    gspec = models.Spec("grouped_ridge", models.make_group_features(groups, design(df)), "ridge",
                         models.ALPHA_GRID, "one factor per inseparable cluster")
     galpha = validation.select_alpha(gspec, df)
     gimp = importance.bootstrap_importance(df, gspec, galpha, n_boot=500, seed_stream=12)
@@ -212,34 +213,25 @@ def main() -> None:
     save_table(sc_corr, "scrna_vs_pass_rate.csv")
 
     # 5. prospective test on runs made after the model
-    ph = posthoc.run()
+    ph = posthoc.run(MAIN_SPECS)
     save_table(ph, "posthoc_scores.csv")
     future = load_runs("posthoc_runs.csv")
-    best_ph = ph[(ph["subset"] == "all") & (ph["model"] != "intercept_only")] \
-        .sort_values("mae_pass_rate").iloc[0]
-    ph_spec = models.SPECS[str(best_ph["model"])]
-    ph_alpha = validation.select_alpha(ph_spec, df)
-    fig_posthoc(df, future, str(best_ph["model"]), ph_alpha)
-
-    # paired bootstrap on the gain over the training mean
-    p_model = models.fit(ph_spec, df, alpha=ph_alpha).predict(future)
-    p_base = models.fit(models.SPECS["intercept_only"], df).predict(future)
-    gen = rng(21)
-    gains = []
-    n = future["n_organoids"].to_numpy(); y = future["pass_rate"].to_numpy()
-    for _ in range(2000):
-        idx = gen.integers(0, len(future), len(future))
-        gains.append(weighted_mae(y[idx], p_base[idx], n[idx])
-                     - weighted_mae(y[idx], p_model[idx], n[idx]))
-    gain = float(weighted_mae(y, p_base, n) - weighted_mae(y, p_model, n))
-    gain_ci = (float(np.percentile(gains, 2.5)), float(np.percentile(gains, 97.5)))
+    # The headline is the model cross-validation chose before these runs existed.
+    # The best of the rest is picked on the test runs, so it is only a hindsight number.
+    chosen = posthoc.gain_over_mean(best_model)
+    scored = ph[(ph["subset"] == "all") & ph["model"].isin(MAIN_SPECS)
+                & (ph["model"] != "intercept_only")]
+    hindsight = posthoc.gain_over_mean(str(scored.sort_values("mae_pass_rate").iloc[0]["model"]))
+    save_table(pd.DataFrame([{"choice": "cross_validation", **chosen},
+                             {"choice": "hindsight", **hindsight}]).round(4), "posthoc_gain.csv")
+    fig_posthoc(df, future, best_model, validation.select_alpha(models.SPECS[best_model], df))
 
     diag = {
         "max_vif": float(vif["vif"].max()), "confounding": conf,
         "passage": audit.passage_confounding(df), "overdispersion": disp,
         "replication": rep, "effective_df": eff, "grade": grade, "scrna": sc_diag,
         "wide": wide, "best_model": best_model,
-        "posthoc_gain": gain, "posthoc_gain_ci": gain_ci,
+        "chosen": chosen, "hindsight": hindsight,
     }
     declines = declined_conclusions(df, diag)
 
@@ -261,8 +253,8 @@ def main() -> None:
         f"- {len(corr_pairs)} variable pairs correlate at |rho| >= 0.5 in the runs actually done",
         f"- 15 protocol variables collapse to {eff['n_separable_factors']} separable factors, "
         f"about {eff['runs_per_factor']} runs per factor",
-        f"- Pearson dispersion {disp['pearson_dispersion']}: run to run variation is far larger "
-        f"than binomial sampling of organoids ({disp['observed_sd_pass_rate']} observed sd "
+        f"- Pearson dispersion {disp['pearson_dispersion']}: run to run variation, protocol "
+        f"differences included, is far larger than binomial sampling of organoids ({disp['observed_sd_pass_rate']} observed sd "
         f"against {disp['binomial_only_sd']} expected from counting alone)",
         "",
         "Confounding between the nuisance factors (Cramer's V):",
@@ -277,9 +269,10 @@ def main() -> None:
         "Brier score, lower is better. Nested: the penalty is chosen inside each training fold.",
         "", "```", wide.round(4).to_string(index=False), "```", "",
         f"Best model under leave-one-batch-out: {best_model}.",
-        "Random k-fold splits runs from the same batch across train and test, so it reports a",
-        "score the model cannot reproduce on a new batch. The size of that gap is the",
-        "inflation column.",
+        "Random k-fold splits runs from the same batch across train and test. The inflation",
+        "columns are the rise in score when whole groups are held out. Not all of that is",
+        "leakage: intercept_only has nothing to memorise and still rises, because a whole batch",
+        "is harder to predict than a random fifth of the runs. The net columns subtract that.",
         "",
         "## 3. Variable importance, and how wrong it is",
         "",
@@ -292,7 +285,7 @@ def main() -> None:
         f"- rank correlation with the truth: {grade['spearman_rank_vs_truth']}",
         f"- true drivers recovered: {grade['drivers_recovered'] or 'none'}",
         f"- true drivers missed: {grade['drivers_missed'] or 'none'}",
-        f"- variables with no true effect that were flagged: "
+        f"- variables labelled inert that were flagged: "
         f"{grade['inert_variables_falsely_flagged'] or 'none'}",
         f"- mean absolute error of the effect estimates: {grade['mean_abs_error_logit']} in "
         f"logit units",
@@ -315,19 +308,19 @@ def main() -> None:
         "variants, new batches, later passages and one cell line never seen.",
         "", "```", ph.to_string(index=False), "```", "",
         f"Held-out pass rates: {posthoc.baseline_spread(future)}",
-        f"Best model {best_ph['model']}: mean absolute error {best_ph['mae_pass_rate']} against "
-        f"{float(ph[(ph.model == 'intercept_only') & (ph.subset == 'all')]['mae_pass_rate'].iloc[0]):.4f} "
-        f"for predicting the training mean.",
-        f"Gain {gain:.3f}, 95% paired bootstrap interval "
-        f"[{gain_ci[0]:.3f}, {gain_ci[1]:.3f}] over 12 runs.",
+        f"The model chosen by leave-one-batch-out, before these runs existed, is {chosen['model']}.",
+        f"Its mean absolute error is {chosen['mae']:.4f} against {chosen['mae'] + chosen['gain']:.4f} "
+        f"for predicting the training mean: a gain of {chosen['gain']:.3f}, 95% paired bootstrap",
+        f"interval [{chosen['lo95']:.3f}, {chosen['hi95']:.3f}] over 12 runs. That is the result.",
         "",
-        f"Two things are worth saying plainly. First, {best_model} wins cross-validation and",
-        "then does worst of all the protocol models on the later runs, because the matrix lot,",
-        "operator and passage values it leans on are different in the new batches. A covariate",
-        "that helps within a dataset can hurt the moment the dataset moves. Second, the",
-        "new_line rows cover 3 runs. The apparently low error there is a property of those three",
-        "pass rates sitting near the overall mean, not evidence that the model transfers to a",
-        "new donor.",
+        f"In hindsight the best of these models was {hindsight['model']}, with error "
+        f"{hindsight['mae']:.4f} and a gain of",
+        f"{hindsight['gain']:.3f} [{hindsight['lo95']:.3f}, {hindsight['hi95']:.3f}]. It was picked "
+        "by looking at the 12 runs, so it is optimistic and is",
+        "not a prospective result.",
+        "",
+        "The new_line rows cover 3 runs whose pass rates sit near the overall mean. A low error",
+        "there is not evidence that a model transfers to a new donor.",
         "",
         "## 6. Conclusions I decline to draw from this dataset",
         "",
@@ -341,13 +334,13 @@ def main() -> None:
         "",
         "1. A noise floor. The same protocol repeated across at least three days, two matrix",
         "   lots and two operators, on all three lines. Without it no effect size has a scale,",
-        f"   and the current dispersion of {disp['pearson_dispersion']} says run to run",
-        "   variation is the dominant term.",
+        f"   and the current dispersion of {disp['pearson_dispersion']} mixes",
+        "   protocol effects with run to run noise and cannot say how much is which.",
         "2. A blocked screen that breaks the correlations above. The pairs in",
         "   results/tables/audit_correlated_pairs.csv were always moved together, so the design,",
         "   not the biology, is what makes them inseparable.",
-        "3. One matrix lot held back and used across several batches, so lot stops being the",
-        "   same column as batch.",
+        "3. One matrix lot held back and used across several batches, so lot can be",
+        "   separated from batch.",
         "4. Every candidate variant run on all three lines before any line-specific claim.",
         "5. Single-cell on paired high and low pass-rate runs from the same batch, rather than",
         "   eight scattered runs, if the single-cell data is meant to answer anything causal.",
@@ -356,7 +349,8 @@ def main() -> None:
     ]
     (REPORTS / "02_analysis.md").write_text("\n".join(lines) + "\n")
     print(f"module 2 done: {len(declines)} declined conclusions, best model {best_model}, "
-          f"prospective MAE gain {gain:.3f} [{gain_ci[0]:.3f}, {gain_ci[1]:.3f}]")
+          f"prospective MAE gain {chosen['gain']:.3f} "
+          f"[{chosen['lo95']:.3f}, {chosen['hi95']:.3f}]")
 
 
 if __name__ == "__main__":

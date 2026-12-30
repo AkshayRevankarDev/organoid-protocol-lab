@@ -75,18 +75,21 @@ def variable_clusters(x: pd.DataFrame, threshold: float = 0.55) -> dict[str, lis
     return out
 
 
-def make_group_features(groups: dict[str, list[str]], quadratic: bool = True):
-    """Collapse each cluster to one factor: the signed mean of its members."""
+def make_group_features(groups: dict[str, list[str]], x_ref: pd.DataFrame, quadratic: bool = True):
+    """Collapse each cluster to one factor: the signed mean of its members.
+
+    Signs come from x_ref once. Taking them from whatever rows are passed in would
+    let a factor flip direction between a training fold and its test fold.
+    """
+    signs = {}
+    for g, members in groups.items():
+        s = np.sign(x_ref[members].corr(method="spearman").iloc[0].to_numpy())
+        signs[g] = np.where(s == 0, 1.0, s)
+
     def fn(x: pd.DataFrame, df: pd.DataFrame) -> pd.DataFrame:
         cols = {}
         for g, members in sorted(groups.items()):
-            block = x[members]
-            if len(members) == 1:
-                signs = np.array([1.0])
-            else:
-                signs = np.sign(block.corr(method="spearman").iloc[0].to_numpy())
-                signs[signs == 0] = 1.0
-            cols[g] = (block.to_numpy() * signs).mean(axis=1)
+            cols[g] = (x[members].to_numpy() * signs[g]).mean(axis=1)
         out = pd.DataFrame(cols, index=x.index)
         return feat_quadratic(out, df) if quadratic else out
     return fn

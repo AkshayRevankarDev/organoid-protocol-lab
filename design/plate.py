@@ -2,8 +2,8 @@
 condition positions randomised.
 
 Edge wells evaporate faster than interior wells, so they are left empty rather
-than used and then corrected for. That costs 36 of 96 wells, which is the real
-reason a round holds 8 conditions and not 12.
+than used and then corrected for. That costs 36 of 96 wells and cuts a plate
+from 15 conditions to 9. A round uses 8 of those 9.
 """
 from __future__ import annotations
 

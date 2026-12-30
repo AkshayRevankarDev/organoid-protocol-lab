@@ -12,6 +12,7 @@ import pandas as pd
 from analysis import models, validation
 from analysis.data import binomial_logloss, load_runs, weighted_brier, weighted_mae
 from analysis.mixed import fit_mixed
+from common.paths import rng
 
 
 def _scores(df: pd.DataFrame, p: np.ndarray) -> dict:
@@ -25,15 +26,14 @@ def _scores(df: pd.DataFrame, p: np.ndarray) -> dict:
     }
 
 
-def run(spec_names: list[str] | None = None) -> pd.DataFrame:
+def run(spec_names: list[str]) -> pd.DataFrame:
     train = load_runs("runs.csv")
     future = load_runs("posthoc_runs.csv")
     seen_lines = set(train["line"])
     future = future.assign(line_seen=future["line"].isin(seen_lines))
 
     rows = []
-    for name in spec_names or ["intercept_only", "ridge_linear", "ridge_quadratic",
-                               "ridge_quadratic_adjusted", "lasso_linear"]:
+    for name in spec_names:
         spec = models.SPECS[name]
         a = validation.select_alpha(spec, train)
         f = models.fit(spec, train, alpha=a)
@@ -56,6 +56,24 @@ def run(spec_names: list[str] | None = None) -> pd.DataFrame:
                      **_scores(sub, p[sub.index.to_numpy()])})
 
     return pd.DataFrame(rows)
+
+
+def gain_over_mean(name: str, n_boot: int = 2000) -> dict:
+    """MAE improvement over predicting the training mean, paired bootstrap over runs."""
+    train, future = load_runs("runs.csv"), load_runs("posthoc_runs.csv")
+    spec = models.SPECS[name]
+    p = models.fit(spec, train, alpha=validation.select_alpha(spec, train)).predict(future)
+    base = models.fit(models.SPECS["intercept_only"], train).predict(future)
+    n, y = future["n_organoids"].to_numpy(), future["pass_rate"].to_numpy()
+
+    def gain(i):
+        return weighted_mae(y[i], base[i], n[i]) - weighted_mae(y[i], p[i], n[i])
+
+    gen = rng(21)
+    draws = [gain(gen.integers(0, len(y), len(y))) for _ in range(n_boot)]
+    lo, hi = np.percentile(draws, [2.5, 97.5])
+    return {"model": name, "mae": weighted_mae(y, p, n), "gain": gain(np.arange(len(y))),
+            "lo95": float(lo), "hi95": float(hi)}
 
 
 def baseline_spread(future: pd.DataFrame) -> dict:

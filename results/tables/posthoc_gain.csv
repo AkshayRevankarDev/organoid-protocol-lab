@@ -1,0 +1,3 @@
+choice,model,mae,gain,lo95,hi95
+cross_validation,ridge_quadratic_adjusted,0.1783,-0.0192,-0.1079,0.0694
+hindsight,ridge_linear,0.1172,0.0418,-0.009,0.1047

@@ -22,7 +22,6 @@ COPY tests ./tests
 
 ENV PYTHON=python
 ENV MPLBACKEND=Agg
-ENV OMP_NUM_THREADS=2
 
 RUN mkdir -p data results
 

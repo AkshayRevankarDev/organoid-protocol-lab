@@ -1,6 +1,9 @@
 PYTHON ?= .venv/bin/python
 VENV := .venv
+# Modules parallelise across processes, so keep each process to one BLAS thread.
+export OMP_NUM_THREADS ?= 1
 
+# requirements.txt is pinned for Python 3.11.
 .PHONY: help setup all test clean docker docker-run sim analysis mech design qc
 
 help:
@@ -13,7 +16,7 @@ help:
 	@echo "Individual modules: make sim analysis mech design qc"
 
 setup:
-	python3 -m venv $(VENV)
+	python3.11 -m venv $(VENV)
 	$(PYTHON) -m pip install --upgrade pip
 	$(PYTHON) -m pip install -r requirements.txt
 

@@ -1,0 +1,5 @@
+space,comparison,mean_difference,lo95,hi95
+from_the_screen,bayesopt minus doe,0.0095,-0.0101,0.029
+from_the_screen,bayesopt minus random,-0.0367,-0.0624,-0.0109
+oracle_true_drivers,bayesopt minus doe,-0.0297,-0.0397,-0.0197
+oracle_true_drivers,bayesopt minus random,-0.0108,-0.0197,-0.0019

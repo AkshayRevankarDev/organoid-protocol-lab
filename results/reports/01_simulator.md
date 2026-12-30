@@ -41,7 +41,7 @@ Inert: ['matrix_stiffness_kpa', 'matrix_conc_pct', 'rock_inhibitor_h', 'shaking_
 ## When the lumped ODE is not enough
 
 Critical radius for a necrotic core at bulk nutrient 0.8: {'0 rpm': 0.134, '45 rpm': 0.284, '90 rpm': 0.345}.
-A 30,000 cell organoid has radius 0.19 mm, which sits just under the
+A 30,000 cell organoid has radius 0.19 mm, which sits below the
 45 rpm threshold and above the static-culture threshold. So the lumped model is
 defensible for shaken culture at this size and not defensible for static culture
 or for larger organoids.

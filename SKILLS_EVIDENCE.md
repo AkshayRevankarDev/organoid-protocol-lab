@@ -21,7 +21,7 @@ Akshay Revankar has ever used.
 | Reaction-network / SBML | used in a project | `mech/sbml.py` builds an Antimony model with tellurium, exports SBML to `data/organoid_commitment.xml`, and checks it against the SciPy integration of the same equations |
 | Agent-based / multicellular simulation | none | PhysiCell, CompuCell3D and Chaste are not used. The spatial model here is continuum, not agent based. |
 | Bayesian optimisation | used in a project | `design/strategies.py` runs BoTorch `SingleTaskGP` with `qLogNoisyExpectedImprovement`, batch size 8, 5 rounds |
-| Classical design of experiments | used in a project | `design/strategies.py` uses `pyDOE3.fracfact` for a blocked fractional factorial with centre points. JMP: none. R DoE.base/rsm: none. |
+| Classical design of experiments | used in a project | `design/strategies.py` uses `pyDOE3.fracfact` for a fractional factorial with centre points, run in random blocks. JMP: none. R DoE.base/rsm: none. |
 | Probabilistic modelling | used in a project (PyMC) | `mech/bayes.py` samples the ODE parameter posterior with PyMC and `DEMetropolisZ` through a black-box likelihood Op. Stan: none. |
 | Deep learning on images or omics | none in this repo | the single-cell work here is compositional and descriptive, `analysis/scrna.py` |
 | Docker | written, not verified here | `Dockerfile` and `make docker`. Docker was not available on the machine this repo was developed on, so the image has not been built. This is flagged in the README rather than claimed as working. |

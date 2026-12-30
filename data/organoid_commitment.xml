@@ -5,17 +5,17 @@
       <compartment sboTerm="SBO:0000410" id="default_compartment" spatialDimensions="3" size="1" constant="true"/>
     </listOfCompartments>
     <listOfSpecies>
-      <species id="S" compartment="default_compartment" initialConcentration="2.80663508925156" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
-      <species id="P" compartment="default_compartment" initialConcentration="3.38486371145555" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
-      <species id="D" compartment="default_compartment" initialConcentration="3.491848900942" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
-      <species id="M" compartment="default_compartment" initialConcentration="0.000281937014779777" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="S" compartment="default_compartment" initialConcentration="2.85064699343272" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="P" compartment="default_compartment" initialConcentration="3.38940677362768" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="D" compartment="default_compartment" initialConcentration="3.45321692883156" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="M" compartment="default_compartment" initialConcentration="0.000219177786417271" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
     </listOfSpecies>
     <listOfParameters>
-      <parameter id="kSP" value="0.709373777256144" constant="true"/>
-      <parameter id="kPD" value="0.768129107691079" constant="true"/>
-      <parameter id="KM" value="1.31827881143846" constant="true"/>
-      <parameter id="kdeg" value="0.662318754139831" constant="true"/>
-      <parameter id="kOff" value="0.119471976160591" constant="true"/>
+      <parameter id="kSP" value="0.706486238438318" constant="true"/>
+      <parameter id="kPD" value="0.767902130577933" constant="true"/>
+      <parameter id="KM" value="1.27706743534797" constant="true"/>
+      <parameter id="kdeg" value="0.680305064608789" constant="true"/>
+      <parameter id="kOff" value="0.118308319281478" constant="true"/>
     </listOfParameters>
     <listOfReactions>
       <reaction id="J1" reversible="true">

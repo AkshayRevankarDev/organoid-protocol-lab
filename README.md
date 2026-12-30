@@ -11,11 +11,12 @@ It exists to answer a specific question honestly: given 40 differentiation runs 
 3 donor lines, 15 correlated protocol variables and a pass rate per run, what can a
 modeller actually conclude, and what should they refuse to conclude?
 
-The short answer, measured in `results/reports/02_analysis.md`, is that the dataset
-recovers 2 of the 5 variables the simulator really uses, flags 3 that do nothing, and
-improves prediction on later runs by 0.042 in mean absolute pass rate with a bootstrap
-interval that includes zero. The repository is built around reporting that outcome
-rather than hiding it.
+The short answer, measured in `results/reports/02_analysis.md`, is that the screen
+recovers 2 of the 5 variables the simulator really uses and flags 3 that have next to no
+effect. The model cross-validation chose then did slightly worse than predicting the
+training mean on 12 later runs: a change of 0.019 in mean absolute pass rate, with a
+bootstrap interval that includes zero. The repository is built around reporting that
+outcome rather than hiding it.
 
 ## Architecture
 
@@ -51,7 +52,7 @@ rather than hiding it.
   design/         what to run next
   +-- lab.py        a simulated lab with the same nuisance structure
   +-- plate.py      96 wells, edge wells excluded, controls, randomised positions
-  +-- strategies.py random vs blocked fractional factorial vs BoTorch, 5 rounds of 8
+  +-- strategies.py random vs fractional factorial vs BoTorch, 5 rounds of 8
   +-- replicates.py noise floor, minimum detectable effect, pseudo-replication
   +-- run.py        -> 04_design.md
           |
@@ -70,7 +71,7 @@ make all
 make test
 ```
 
-`make setup` creates `.venv` and installs the pinned `requirements.txt`.
+`make setup` needs `python3.11` on the path. It creates `.venv` and installs the pinned `requirements.txt`.
 `make all` regenerates every dataset, table and figure into `data/` and `results/`.
 `make test` runs the test suite.
 
@@ -140,7 +141,7 @@ not claim.
    is a single effective activity rather than a ligand and receptor, and within-run
    organoid variation is folded into the binomial draw rather than simulated per
    organoid.
-5. The PyMC chains are short. Effective sample sizes are reported in
+5. The PyMC posterior uses a gradient-free sampler. Effective sample sizes are reported in
    `results/tables/mech_posterior.csv` so the reader can judge them.
 6. The single-cell data are cell-state compositions, not expression matrices. Nothing
    here does differential expression or embedding.
@@ -164,8 +165,8 @@ In the order it would have to arrive:
 2. **A blocked screen that breaks the correlations.** The variable pairs in
    `results/tables/audit_correlated_pairs.csv` were always moved together, so no amount
    of modelling separates them.
-3. **One matrix lot held back and used across several weeks**, so lot stops being the
-   same column of the data as batch.
+3. **One matrix lot held back and used across several weeks**, so lot can be
+   separated from batch.
 4. **Well positions recorded.** The only detector in `data_qc/` that works well is the
    one that has positions to work with.
 5. **Marker time courses on more than a handful of runs**, with at least one readout of
