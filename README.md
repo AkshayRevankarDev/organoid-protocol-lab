@@ -80,8 +80,9 @@ Individual modules: `make sim`, `make analysis`, `make mech`, `make design`, `ma
 ### Runtime
 
 Measured on an Apple M-series laptop with 12 cores, Python 3.11, each target timed on
-its own from a clean clone. `make all` was timed separately and varies by about a
-minute with machine load:
+its own from a clean clone. `make all` was timed on three
+separate runs, which took 13, 15 and 17 minutes, so treat it as a range rather than
+a figure:
 
 | Step | Time |
 |---|---|
@@ -90,7 +91,7 @@ minute with machine load:
 | `make mech` | 9 min 50 s |
 | `make design` | 3 min 22 s |
 | `make qc` | 1 min 7 s |
-| `make all` | 16 min |
+| `make all` | 13 to 17 min |
 | `make test` | 15 s |
 
 `make mech` is the slow step; most of it is the PyMC posterior, which uses a
