@@ -25,9 +25,9 @@ in this repo, and this table does not try to cover that.
 | Classical design of experiments | used in a project | `design/strategies.py` uses `pyDOE3.fracfact` for a fractional factorial with centre points, run in random blocks. JMP: none. R DoE.base/rsm: none. |
 | Probabilistic modelling | used in a project (PyMC) | `mech/bayes.py` samples the ODE parameter posterior with PyMC and `DEMetropolisZ` through a black-box likelihood Op. Stan: none. |
 | Deep learning on images or omics | none in this repo | the single-cell work here is compositional and descriptive, `analysis/scrna.py` |
-| Docker | written, not verified here | `Dockerfile` and `make docker`. Docker was not available on the machine this repo was developed on, so the image has not been built. This is flagged in the README rather than claimed as working. |
+| Docker | used here | `Dockerfile` and `.github/workflows/docker.yml`. The image is built on GitHub Actions (linux/amd64), and every module and the test suite run inside it. It has not been run on Apple Silicon. |
 | Apptainer (Singularity) | none | not used |
-| AWS / GCP / Azure | none in this repo | nothing here runs in a cloud environment |
+| AWS / GCP / Azure | none in this repo | nothing here uses a cloud provider; the only hosted compute is the GitHub Actions build |
 
 ## Statistics and methods used, with file paths
 

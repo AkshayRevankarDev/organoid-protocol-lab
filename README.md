@@ -102,16 +102,23 @@ targets use more than one core.
 ### Docker
 
 `make docker` builds the image and `make docker-run` runs the pipeline inside it with
-`data/` and `results/` mounted. **The image has not been built or run**: Docker was not
-available on the machine this repository was written on. The Dockerfile is included
-because reproducibility matters, not because it has been verified.
+`data/` and `results/` mounted. `.github/workflows/docker.yml` builds the image on a
+GitHub Actions linux/amd64 runner, then runs every module and the test suite inside it.
+The image is amd64 only, because `antimony` and `libroadrunner` publish no arm64 Linux
+wheels. On an Apple Silicon Mac it would run under emulation, which has not been tested.
 
 ## Determinism
 
 Every random draw comes from `common/paths.rng(stream)`, which is seeded from a single
 master seed. This was checked properly: a fresh `git clone` into another directory,
 then `make setup && make all`, reproduces every dataset, figure, table and report
-byte for byte. Two defects had to be fixed before that was true. The SBML report
+byte for byte on the macOS arm64 machine that generated the published files. It does not
+do so across platforms: in the linux/amd64 container the datasets, figures and several
+tables differ from the published ones. The headline analysis result is unchanged there, and
+so is the ranking of the design methods, but mean Bayesian optimisation regret moves from
+0.0449 to 0.0454 with the screened variables and from 0.0103 to 0.0065 with the true drivers.
+
+Two defects had to be fixed before the same-machine claim was true. The SBML report
 carried the absolute path of whoever ran it. More seriously, the mixed model called
 `statsmodels` `fit_vb`, which seeds its starting values from fresh operating-system
 entropy unless it is handed a generator, so every mixed-model score moved in the
@@ -156,7 +163,8 @@ not claim.
    `results/tables/mech_posterior.csv` so the reader can judge them.
 6. The single-cell data are cell-state compositions, not expression matrices. Nothing
    here does differential expression or embedding.
-7. Docker is unverified, as noted above.
+7. Outputs are byte-identical only on the platform that generated them, and the Docker
+   image is amd64 only, as noted above.
 
 ## Module 8: real data
 
