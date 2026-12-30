@@ -12,14 +12,23 @@ jobs:
   build-and-run:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    # Together these cover every module in `make all`; mech alone takes about half an hour.
+    strategy:
+      fail-fast: false
+      matrix:
+        targets: ["sim analysis mech", "sim analysis design qc"]
+    env:
+      RUN: docker run --rm -v ./results:/app/results -v ./data:/app/data organoid-protocol-lab
     steps:
       - uses: actions/checkout@v4
       - name: Build the image
         run: make docker
-      - name: Run the pipeline, then the tests, inside the image
-        run: |
-          docker run --rm -v "$PWD/results:/app/results" -v "$PWD/data:/app/data" \
-            organoid-protocol-lab sh -c "make all && make test"
+      - name: Test against the published data
+        run: $RUN make test
+      - name: Run the modules
+        run: $RUN make ${{ matrix.targets }}
+      - name: Test against the regenerated data
+        run: $RUN make test
       # Informational: the published files were generated on macOS arm64.
       - name: Compare regenerated files with the published ones
         run: git diff --stat
